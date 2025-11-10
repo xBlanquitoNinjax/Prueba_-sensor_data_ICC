@@ -1,0 +1,22 @@
+services:
+  admin:
+    build: .
+    ports:
+      - "6001:5000"
+    volumes:
+      - .:/app
+    environment:
+      - FLASK_APP=admin/app_admin.py
+    command: ["python", "admin/app_admin.py"]
+    container_name: icc-admin
+
+  user:
+    build: .
+    ports:
+      - "6002:5000"
+    volumes:
+      - .:/app
+    environment:
+      - FLASK_APP=user/app_user.py
+    command: ["python", "user/app_user.py"]
+    container_name: icc-user

@@ -1,0 +1,94 @@
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.38kB 0.0s done
+#1 DONE 0.0s
+
+#2 [user internal] load build definition from Dockerfile
+#2 transferring dockerfile: 194B 0.0s done
+#2 DONE 0.0s
+
+#3 [admin internal] load metadata for docker.io/library/python:3.9-slim
+#3 DONE 0.8s
+
+#4 [user internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [user internal] load build context
+#5 transferring context: 2.93kB 0.0s done
+#5 transferring context: 2.93kB 0.0s done
+#5 DONE 0.1s
+
+#6 [user 1/5] FROM docker.io/library/python:3.9-slim@sha256:545badebace9a958b98d3e272f0f0d46c0a1a389ac77e24c33f2e7b548ce1b6b
+#6 resolve docker.io/library/python:3.9-slim@sha256:545badebace9a958b98d3e272f0f0d46c0a1a389ac77e24c33f2e7b548ce1b6b 0.1s done
+#6 DONE 0.1s
+
+#7 [user 2/5] WORKDIR /app
+#7 CACHED
+
+#8 [user 3/5] COPY requirements.txt .
+#8 CACHED
+
+#9 [admin 4/5] RUN pip install -r requirements.txt
+#9 CACHED
+
+#10 [user 5/5] COPY . .
+#10 DONE 0.1s
+
+#11 [user] exporting to image
+#11 exporting layers
+#11 exporting layers 0.3s done
+#11 exporting manifest sha256:9668b74437d85b0b5153f67d04527c410e2220295b1495ab10849eeafa73bd74 0.1s done
+#11 exporting config sha256:5e6d44bf838d3da8addb6a603173be80978d3a60c22b3ca0852e00420bd11a3c 0.1s done
+#11 exporting attestation manifest sha256:77d3936fd5a16e07df9f6e8471770f9711205627aad2dd0e3623ad2cc00f9f7f
+#11 exporting attestation manifest sha256:77d3936fd5a16e07df9f6e8471770f9711205627aad2dd0e3623ad2cc00f9f7f 0.1s done
+#11 exporting manifest list sha256:1d4e7231215f550a4e5fa71e7f53c995720595dd9ed3a030bcc208e7ddea7c88 0.1s done
+#11 naming to docker.io/library/proyecto_icc_entrega_parcial-user:latest done
+#11 unpacking to docker.io/library/proyecto_icc_entrega_parcial-user:latest
+#11 unpacking to docker.io/library/proyecto_icc_entrega_parcial-user:latest 0.1s done
+#11 DONE 0.7s
+
+#12 [admin] exporting to image
+#12 exporting layers 0.3s done
+#12 exporting manifest sha256:3a3f0167c7f59bd70559fa40ef26c1ba63fd8ccc6ec490c537c9b5d06d97496b 0.0s done
+#12 exporting config sha256:d45687ad88c5fae767ae7e1719bd086ad1983b52f02f579929f8bbd1bdde8200 0.1s done
+#12 exporting attestation manifest sha256:4303919687b62044b018702c8f8dcdf057a7cb4e1ed4811d0fc8f868fd80cd18 0.1s done
+#12 exporting manifest list sha256:b83a837448279f0fd797df81834975a6496d1f411da2d52ca39bd7f455987bff 0.1s done
+#12 naming to docker.io/library/proyecto_icc_entrega_parcial-admin:latest 0.0s done
+#12 unpacking to docker.io/library/proyecto_icc_entrega_parcial-admin:latest 0.1s done
+#12 DONE 0.7s
+
+#13 [admin] resolving provenance for metadata file
+#13 DONE 0.0s
+
+#14 [user] resolving provenance for metadata file
+#14 DONE 0.0s
+ proyecto_icc_entrega_parcial-admin  Built
+ proyecto_icc_entrega_parcial-user  Built
+ Container icc-user  Recreate
+ Container icc-admin  Recreate
+ Container icc-admin  Recreated
+ Container icc-user  Recreated
+Attaching to icc-admin, icc-user
+icc-user  | ✅ Blueprints de usuario registrados correctamente
+icc-user  |  * Serving Flask app 'app_user'
+icc-user  |  * Debug mode: on
+icc-user  | [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+icc-user  |  * Running on all addresses (0.0.0.0)
+icc-user  |  * Running on http://127.0.0.1:5000
+icc-user  |  * Running on http://172.22.0.2:5000
+icc-user  | [33mPress CTRL+C to quit[0m
+icc-user  |  * Restarting with stat
+icc-admin  | ✅ Blueprint de admin registrado correctamente
+icc-admin  | ✅ Base de datos inicializada correctamente
+icc-admin  |  * Serving Flask app 'app_admin'
+icc-admin  |  * Debug mode: on
+icc-admin  | [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+icc-admin  |  * Running on all addresses (0.0.0.0)
+icc-admin  |  * Running on http://127.0.0.1:5000
+icc-admin  |  * Running on http://172.22.0.3:5000
+icc-admin  | [33mPress CTRL+C to quit[0m
+icc-admin  |  * Restarting with stat
+icc-user   |  * Debugger is active!
+icc-user   |  * Debugger PIN: 648-620-475
+icc-admin  |  * Debugger is active!
+icc-admin  |  * Debugger PIN: 144-419-972

@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <h2>📊 Mi Reporte de Salud</h2>
+        <p class="text-muted">Análisis de tus lecturas cardíacas</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('user.dashboard') }}" class="btn btn-secondary">← Volver al Dashboard</a>
+    </div>
+</div>
+
+<!-- Resumen Estadístico -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h5>{{ total_readings }}</h5>
+                <p>Total Lecturas</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h5>{{ normal_readings }}</h5>
+                <p>Lecturas Normales</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h5>{{ "%.1f"|format(avg_bpm) }}</h5>
+                <p>BPM Promedio</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card {% if alert_percentage > 30 %}bg-danger{% else %}bg-info{% endif %} text-white">
+            <div class="card-body text-center">
+                <h5>{{ "%.1f"|format(alert_percentage) }}%</h5>
+                <p>Alertas</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Controles de Filtrado -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">🔍 Opciones de Filtrado</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Tipo de Lectura:</strong></label>
+                        <div class="btn-group w-100" role="group">
+                            <a href="{{ url_for('user.health_report', filter='todas', dias=current_days) }}" 
+                               class="btn btn-outline-primary {% if current_filter == 'todas' %}active{% endif %}">
+                                Todas las Lecturas
+                            </a>
+                            <a href="{{ url_for('user.health_report', filter='alertas', dias=current_days) }}" 
+                               class="btn btn-outline-danger {% if current_filter == 'alertas' %}active{% endif %}">
+                                Solo Alertas
+                            </a>
+                            <a href="{{ url_for('user.health_report', filter='normales', dias=current_days) }}" 
+                               class="btn btn-outline-success {% if current_filter == 'normales' %}active{% endif %}">
+                                Solo Normales
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label"><strong>Período de Tiempo:</strong></label>
+                        <div class="btn-group w-100" role="group">
+                            <a href="{{ url_for('user.health_report', filter=current_filter, dias=7) }}" 
+                               class="btn btn-outline-secondary {% if current_days == 7 %}active{% endif %}">
+                                Últimos 7 Días
+                            </a>
+                            <a href="{{ url_for('user.health_report', filter=current_filter, dias=30) }}" 
+                               class="btn btn-outline-secondary {% if current_days == 30 %}active{% endif %}">
+                                Últimos 30 Días
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-2 text-center">
+                    <small class="text-muted">
+                        Mostrando lecturas {{ current_filter }} de los últimos {{ current_days }} días
+                        (Total: {{ total_readings }} lecturas)
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mensaje de Salud -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">💬 Análisis de tu Salud</h5>
+            </div>
+            <div class="card-body">
+                {% for message in health_message %}
+                <div class="alert alert-info">
+                    {{ message }}
+                </div>
+                {% endfor %}
+                
+                <h6>💡 Recomendaciones Personalizadas:</h6>
+                <ul>
+                    {% for tip in health_tips %}
+                    <li>{{ tip }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">📈 Progreso Semanal</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="weeklyChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Últimas Lecturas -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    📋 Historial Reciente
+                    <small class="text-muted">
+                        ({{ current_filter|title }} - Últimos {{ current_days }} días)
+                    </small>
+                </h5>
+                <span class="badge bg-{% if current_filter == 'alertas' %}danger{% elif current_filter == 'normales' %}success{% else %}primary{% endif %}">
+                    Filtro: {{ current_filter|title }}
+                </span>
+            </div>
+            <div class="card-body">
+                {% if recent_data %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>BPM</th>
+                                <th>Estado</th>
+                                <th>Fecha/Hora</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for data in recent_data %}
+                            <tr>
+                                <td>
+                                    <strong>{{ data.bpm }}</strong>
+                                    <br>
+                                    <small class="text-muted">
+                                        Límites: {{ current_user.min_safe_bpm or 60 }}-{{ current_user.max_safe_bpm or 120 }}
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if data.is_alert %}
+                                        <span class="badge bg-danger">🚨 Alerta</span>
+                                        <br>
+                                        <small class="text-muted">
+                                            {% if data.bpm > (current_user.max_safe_bpm or 120) %}
+                                            Taquicardia
+                                            {% else %}
+                                            Bradicardia
+                                            {% endif %}
+                                        </small>
+                                    {% else %}
+                                        <span class="badge bg-success">✅ Normal</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ data.timestamp.strftime('%d/%m/%Y %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center">
+                    <p class="text-muted">No hay lecturas registradas con el filtro actual.</p>
+                    <a href="{{ url_for('user.monitoring') }}" class="btn btn-primary">
+                        🎯 Iniciar Monitoreo
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Gráfica semanal
+fetch('/user/api/weekly-report')
+    .then(response => response.json())
+    .then(data => {
+        const ctx = document.getElementById('weeklyChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.map(d => d.date),
+                datasets: [{
+                    label: 'BPM Promedio',
+                    data: data.map(d => d.avg_bpm),
+                    borderColor: '#007bff',
+                    backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        suggestedMin: 40,
+                        suggestedMax: 120
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

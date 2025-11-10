@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <h2>Monitoreo en Tiempo Real</h2>
+        <p class="text-muted">Datos simulados del sensor cardíaco</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('user.dashboard') }}" class="btn btn-secondary">← Volver al Dashboard</a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Tarjeta de BPM Actual -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h5>Frecuencia Cardíaca Actual</h5>
+                <div id="current-bpm" class="display-4 text-primary">--</div>
+                <div id="bpm-status" class="mt-2">
+                    <span class="badge bg-secondary">Esperando datos...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Límites Seguros -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5>Límites Seguros</h5>
+                <div class="mb-2">
+                    <strong>Máximo:</strong> 
+                    <span id="max-safe" class="text-danger">{{ current_user.max_safe_bpm or 120 }} BPM</span>
+                </div>
+                <div class="mb-2">
+                    <strong>Mínimo:</strong> 
+                    <span id="min-safe" class="text-primary">{{ current_user.min_safe_bpm or 60 }} BPM</span>
+                </div>
+                {% if current_user.heart_condition %}
+                <div class="alert alert-warning mt-2">
+                    <small>
+                        <strong>Condición:</strong> {{ current_user.heart_condition }}<br>
+                        Límites personalizados para tu condición
+                    </small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Alertas -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5>Estado del Sistema</h5>
+                <div id="alert-message" class="alert alert-info">
+                    Sistema de monitoreo iniciado
+                </div>
+                <div class="text-center">
+                    <button id="start-monitoring" class="btn btn-success">Iniciar Monitoreo</button>
+                    <button id="stop-monitoring" class="btn btn-danger" disabled>Detener</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráfica -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Historial de Frecuencia Cardíaca (Últimos 10 minutos)</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="heartRateChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historial de Alertas -->
+<!-- Reemplazar la sección completa de "Historial de Alertas Recientes" -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning">
+                <h5 class="card-title mb-0">🚨 Historial de Alertas (Solo eventos críticos)</h5>
+            </div>
+            <div class="card-body">
+                <div id="alert-history" class="alert-history">
+                    <p class="text-muted text-center">No hay alertas recientes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let monitoringInterval;
+let chart;
+let alertHistory = [];
+
+function updateMonitoring(data) {
+    // Actualizar BPM actual
+    document.getElementById('current-bpm').textContent = data.current_bpm;
+    
+    // Actualizar estado
+    const statusBadge = document.getElementById('bpm-status');
+    if (data.is_alert) {
+        statusBadge.innerHTML = '<span class="badge bg-danger">ALERTA</span>';
+        document.getElementById('alert-message').className = 'alert alert-danger';
+        document.getElementById('alert-message').textContent = data.message;
+        
+        // Agregar a historial de alertas
+        alertHistory.unshift({
+            bpm: data.current_bpm,
+            message: data.message,
+            timestamp: new Date().toLocaleTimeString()
+        });
+        
+        // Mantener solo últimas 5 alertas
+        if (alertHistory.length > 5) {
+            alertHistory = alertHistory.slice(0, 5);
+        }
+        
+        updateAlertHistory();
+        
+    } else {
+        statusBadge.innerHTML = '<span class="badge bg-success">NORMAL</span>';
+        document.getElementById('alert-message').className = 'alert alert-success';
+        document.getElementById('alert-message').textContent = 'Ritmo cardíaco dentro de límites seguros';
+    }
+    
+    // Actualizar gráfica
+    updateChart(data.chart_data);
+}
+
+function updateChart(chartData) {
+    const ctx = document.getElementById('heartRateChart').getContext('2d');
+    
+    if (chart) {
+        chart.destroy();
+    }
+    
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: chartData.labels,
+            datasets: [
+                {
+                    label: 'BPM',
+                    data: chartData.bpm,
+                    borderColor: '#007bff',
+                    backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Alertas',
+                    data: chartData.alerts,
+                    borderColor: '#dc3545',
+                    backgroundColor: 'rgba(220, 53, 69, 0.3)',
+                    pointBackgroundColor: '#dc3545',
+                    pointRadius: 6,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    suggestedMin: 40,
+                    suggestedMax: 180
+                }
+            }
+        }
+    });
+}
+
+function updateAlertHistory() {
+    const container = document.getElementById('alert-history');
+    
+    // Filtrar solo alertas reales (no mostrar lecturas normales)
+    const realAlerts = alertHistory.filter(alert => 
+        alert.bpm < {{ current_user.min_safe_bpm or 60 }} || 
+        alert.bpm > {{ current_user.max_safe_bpm or 120 }}
+    );
+    
+    if (realAlerts.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center">No hay alertas críticas recientes</p>';
+        return;
+    }
+    
+    let html = '';
+    realAlerts.forEach(alert => {
+        const alertType = alert.bpm < {{ current_user.min_safe_bpm or 60 }} ? 'Baja' : 'Alta';
+        const alertClass = alert.bpm < {{ current_user.min_safe_bpm or 60 }} ? 'danger' : 'warning';
+        
+        html += `
+            <div class="alert alert-${alertClass} d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>${alert.bpm} BPM</strong> - ${alertType} 
+                    (Límites: {{ current_user.min_safe_bpm or 60 }}-{{ current_user.max_safe_bpm or 120 }} BPM)
+                </div>
+                <small class="text-muted">${alert.timestamp}</small>
+            </div>
+        `;
+    });
+    container.innerHTML = html;
+}
+
+function startMonitoring() {
+    document.getElementById('start-monitoring').disabled = true;
+    document.getElementById('stop-monitoring').disabled = false;
+    
+    monitoringInterval = setInterval(async () => {
+        try {
+            const response = await fetch('/user/api/sensor-data');
+            const data = await response.json();
+            updateMonitoring(data);
+        } catch (error) {
+            console.error('Error fetching sensor data:', error);
+        }
+    }, 3000); // Actualizar cada 3 segundos
+}
+
+function stopMonitoring() {
+    document.getElementById('start-monitoring').disabled = false;
+    document.getElementById('stop-monitoring').disabled = true;
+    clearInterval(monitoringInterval);
+    
+    document.getElementById('alert-message').className = 'alert alert-info';
+    document.getElementById('alert-message').textContent = 'Monitoreo detenido';
+}
+
+// Event Listeners
+document.getElementById('start-monitoring').addEventListener('click', startMonitoring);
+document.getElementById('stop-monitoring').addEventListener('click', stopMonitoring);
+
+// Inicializar gráfica vacía
+updateChart({ labels: [], bpm: [], alerts: [] });
+updateAlertHistory();
+</script>
+{% endblock %}
